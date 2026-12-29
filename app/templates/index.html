@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Instituições · Radar de Emissores{% endblock %}
+{% block content %}
+<section class="page-intro">
+  <p class="kicker">IF.data · conglomerado prudencial</p>
+  <h1>Indicadores públicos de quem capta depósito</h1>
+  <p class="lede">
+    Oito números por instituição, com histórico e a posição no próprio segmento prudencial (S1 a S5).
+    O recorte cobre bancos comerciais, bancos de investimento ou câmbio e cooperativas de crédito singulares.
+    A lista está em ordem de ativo total na data-base {{ latest_label }}, só para caber na tela. Ordenar não classifica risco.
+  </p>
+  <p class="count" id="contador">{{ n }} instituições na data-base {{ latest_label }}</p>
+</section>
+
+<div class="filters">
+  <label class="search">
+    <span>Buscar</span>
+    <input id="busca" type="search" placeholder="Nome, código, cidade ou UF" autocomplete="off">
+  </label>
+  <div class="chips" role="group" aria-label="Tipo">
+    <button type="button" class="chip is-on" data-filter="tcb" data-value="todos">Todos</button>
+    <button type="button" class="chip" data-filter="tcb" data-value="b1">Bancos comerciais</button>
+    <button type="button" class="chip" data-filter="tcb" data-value="b2">Investimento ou câmbio</button>
+    <button type="button" class="chip" data-filter="tcb" data-value="b3S">Cooperativas</button>
+  </div>
+  <div class="chips" role="group" aria-label="Segmento">
+    <button type="button" class="chip is-on" data-filter="sr" data-value="todos">Segmentos</button>
+    <button type="button" class="chip" data-filter="sr" data-value="S1">S1</button>
+    <button type="button" class="chip" data-filter="sr" data-value="S2">S2</button>
+    <button type="button" class="chip" data-filter="sr" data-value="S3">S3</button>
+    <button type="button" class="chip" data-filter="sr" data-value="S4">S4</button>
+    <button type="button" class="chip" data-filter="sr" data-value="S5">S5</button>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table class="data" id="tabela">
+    <thead>
+      <tr>
+        <th class="check-col"><span class="sr-only">Comparar</span></th>
+        <th><button type="button" data-sort="nome">Instituição</button></th>
+        <th><button type="button" data-sort="tipo">Tipo</button></th>
+        <th><button type="button" data-sort="sr">Segmento</button></th>
+        <th class="num"><button type="button" data-sort="ativo" data-numeric="1">Ativo total</button></th>
+        <th class="num"><button type="button" data-sort="basileia" data-numeric="1">Basileia</button></th>
+        <th class="num"><button type="button" data-sort="imobilizacao" data-numeric="1">Imobilização</button></th>
+        <th class="num"><button type="button" data-sort="liquidez" data-numeric="1">Liquidez</button></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for inst in instituicoes %}
+      <tr
+        data-search="{{ inst.busca }}"
+        data-tcb="{{ inst.tcb }}"
+        data-sr="{{ inst.sr }}"
+        data-nome="{{ inst.nome }}"
+        data-tipo="{{ inst.tipo }}"
+        data-ativo="{{ inst.ativo_num }}"
+        data-basileia="{{ inst.basileia_num }}"
+        data-imobilizacao="{{ inst.imobilizacao_num }}"
+        data-liquidez="{{ inst.liquidez_num }}"
+      >
+        <td class="check-col">
+          <input type="checkbox" class="cmp" value="{{ inst.cod_inst }}" aria-label="Comparar {{ inst.nome }}">
+        </td>
+        <td>
+          <a class="inst-link" href="/instituicao/{{ inst.cod_inst }}">{{ inst.nome }}</a>
+          <span class="sub">{{ inst.cod_inst }}{% if inst.municipio %} · {{ inst.municipio }}{% if inst.uf %}/{{ inst.uf }}{% endif %}{% endif %}</span>
+        </td>
+        <td>{{ inst.tipo }}</td>
+        <td>{{ inst.sr or "—" }}</td>
+        <td class="num">{{ inst.ativo }}</td>
+        <td class="num">{{ inst.basileia }}</td>
+        <td class="num">{{ inst.imobilizacao }}</td>
+        <td class="num">{{ inst.liquidez }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8">Nenhuma instituição no recorte.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="table-note">Basileia, imobilização e a proxy de liquidez estão em percentual. Ativo total em reais. Traço significa que o IF.data não trouxe o campo nessa data-base.</p>
+
+<div class="compare-bar" id="compare-bar" hidden>
+  <p id="compare-text">Nenhuma instituição selecionada</p>
+  <a class="button" id="compare-go" href="/comparar">Comparar</a>
+</div>
+{% endblock %}

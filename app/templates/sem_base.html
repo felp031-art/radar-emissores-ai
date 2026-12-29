@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Base ainda não construída · Radar de Emissores{% endblock %}
+{% block content %}
+<section class="sheet prose">
+  <p class="kicker">Protótipo local</p>
+  <h1>A base do IF.data ainda não foi gerada</h1>
+  <p>O painel lê um SQLite produzido pelo pipeline, com os arquivos públicos do IF.data. Nada aqui é dado de exemplo.</p>
+  <pre><code>python -m pipeline
+uvicorn app.main:app --host 0.0.0.0 --port 43217</code></pre>
+</section>
+{% endblock %}

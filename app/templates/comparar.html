@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Comparar · Radar de Emissores{% endblock %}
+{% block content %}
+<section class="page-intro">
+  <p class="kicker">Até três instituições</p>
+  <h1>Comparar indicadores</h1>
+  <p class="lede">
+    O comparador coloca os mesmos oito indicadores lado a lado. A cor da linha só separa as séries.
+    Não há coluna de vencedor.
+  </p>
+</section>
+
+<form class="picker" method="get" action="/comparar">
+  {% for slot in [0, 1, 2] %}
+  <label>
+    Instituição {{ slot + 1 }}
+    <input list="instituicoes" name="c" value="{{ codes[slot] if codes|length > slot else '' }}" placeholder="Código ou escolha na lista">
+  </label>
+  {% endfor %}
+  <datalist id="instituicoes">
+    {% for opt in options %}
+    <option value="{{ opt.cod_inst }}">{{ opt.nome }}</option>
+    {% endfor %}
+  </datalist>
+  <button class="button" type="submit">Atualizar</button>
+</form>
+
+{% if missing %}
+<p class="empty">Código não encontrado: {{ missing|join(", ") }}.</p>
+{% endif %}
+
+{% if not selected %}
+<p class="empty">Escolha de uma a três instituições. Na lista geral, as caixas também montam este endereço.</p>
+{% else %}
+<section class="compare-legend" aria-label="Instituições na comparação">
+  {% for item in selected %}
+  <a class="legend-item" href="/instituicao/{{ item.inst.cod_inst }}" style="--swatch: {{ item.cor }}">
+    <span class="swatch" aria-hidden="true"></span>
+    <span>
+      <strong>{{ item.inst.nome }}</strong>
+      <em>{{ item.tipo }} · {{ item.inst.sr or "sem segmento" }} · {{ item.data_label }}</em>
+    </span>
+  </a>
+  {% endfor %}
+</section>
+
+<div class="section-head">
+  <h2>Histórico</h2>
+  <label>
+    Indicador
+    <select id="comparar-indicador">
+      {% for ind in indicadores %}
+      <option value="{{ ind.id }}">{{ ind.nome }}</option>
+      {% endfor %}
+    </select>
+  </label>
+</div>
+{% for ind in indicadores %}
+<div class="chart-panel" data-indicador="{{ ind.id }}" {% if not loop.first %}hidden{% endif %}>
+  {{ charts[ind.id] }}
+</div>
+{% endfor %}
+
+<div class="table-wrap">
+  <table class="data compare">
+    <thead>
+      <tr>
+        <th>Indicador</th>
+        {% for item in selected %}
+        <th>{{ item.inst.nome }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for ind in indicadores %}
+      <tr>
+        <th scope="row">{{ ind.nome }}</th>
+        {% for item in selected %}
+        {% set card = item.cards[ind.id] %}
+        <td>
+          <span class="value-sm">{{ card.valor }}</span>
+          {% if card.percentil %}
+          <span class="sub">percentil {{ card.percentil }} · segmento {{ item.inst.sr or "—" }} · n={{ card.amostra }} · {{ item.data_label }}</span>
+          {% else %}
+          <span class="sub">{{ item.data_label }}</span>
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="table-note">
+  Fonte: <a href="{{ fonte_ifdata }}">Banco Central, IF.data</a>.
+  O percentil usa o segmento de cada instituição na data-base dela, não um ranking entre as três.
+</p>
+{% endif %}
+{% endblock %}

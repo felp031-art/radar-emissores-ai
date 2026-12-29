@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}{{ inst.nome }} · Radar de Emissores{% endblock %}
+{% block content %}
+<article class="institution">
+  <header class="inst-head">
+    <p class="kicker">{{ tipo }} · segmento {{ inst.sr or "não informado" }}</p>
+    <h1>{{ inst.nome }}</h1>
+    <dl class="identity">
+      <div><dt>Código IF.data</dt><dd>{{ inst.cod_inst }}</dd></div>
+      <div><dt>Consolidação</dt><dd>{{ inst.td_descricao or inst.td or "—" }}</dd></div>
+      <div><dt>Controle</dt><dd>{{ inst.tc_descricao or "—" }}</dd></div>
+      <div><dt>Praça</dt><dd>{% if inst.municipio %}{{ inst.municipio }}{% if inst.uf %}/{{ inst.uf }}{% endif %}{% else %}—{% endif %}</dd></div>
+      <div><dt>Data-base</dt><dd>{{ data_label }}</dd></div>
+      <div><dt>Documentos até</dt><dd>{{ entrega or "—" }}</dd></div>
+    </dl>
+    <p class="source-line">
+      Fonte: <a href="{{ fonte_ifdata }}">Banco Central do Brasil, IF.data</a>,
+      tipo 1009 (conglomerados prudenciais e instituições independentes).
+      <a href="/comparar?c={{ inst.cod_inst }}">Levar ao comparador</a>
+    </p>
+    <p class="limit-note">
+      Esta ficha é a visão do conglomerado prudencial, ou da instituição independente quando não há conglomerado.
+      Um CDB, uma LCI ou uma LCA é emitido por uma pessoa jurídica, que pode ser só uma parte desse conjunto.
+    </p>
+  </header>
+
+  {% if not current %}
+  <p class="empty">Não há observação desta instituição nas datas-base carregadas.</p>
+  {% else %}
+  <section class="cards" aria-label="Indicadores">
+    {% for card in cards %}
+    <article class="card">
+      <header>
+        <h2>{{ card.nome }}</h2>
+        <p class="when">{{ data_label }}</p>
+      </header>
+      <p class="value">{{ card.valor }}</p>
+      {% if card.valor_num is not none and card.frase %}
+      <p class="position">Percentil {{ card.percentil }} <span>no segmento {{ current.sr or "—" }}</span></p>
+      <div class="track" aria-hidden="true"><span style="width: {{ card.percentil }}%"></span></div>
+      <p class="position-help">{{ card.frase }}</p>
+      {% elif card.valor_num is none %}
+      <p class="position-help">Não informado no IF.data nesta data-base.</p>
+      {% else %}
+      <p class="position-help">Sem percentil: segmento prudencial em branco no cadastro.</p>
+      {% endif %}
+      {{ card.spark }}
+      <p class="def">{{ card.curta }}</p>
+    </article>
+    {% endfor %}
+  </section>
+
+  <section class="history">
+    <div class="section-head">
+      <h2>Histórico</h2>
+      <label>
+        Indicador
+        <select id="historico-indicador">
+          {% for card in cards %}
+          <option value="{{ card.id }}">{{ card.nome }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    {% for card in cards %}
+    <div class="chart-panel" data-indicador="{{ card.id }}" {% if not loop.first %}hidden{% endif %}>
+      {{ card.chart }}
+    </div>
+    {% endfor %}
+    <div class="table-wrap">
+      <table class="data compact">
+        <thead>
+          <tr>
+            <th>Data-base</th>
+            {% for card in cards %}
+            <th class="num">{{ card.nome }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for ponto in cards[0].historico %}
+          {% set trimestre = loop.index0 %}
+          <tr>
+            <th scope="row">{{ ponto.rotulo }}</th>
+            {% for card in cards %}
+            <td class="num">
+              {{ card.historico[trimestre].texto }}
+              {% if card.historico[trimestre].percentil %}
+              <span class="sub">p{{ card.historico[trimestre].percentil }}</span>
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">p é o percentil no segmento, naquela data-base. A tabela repete o gráfico para quem não vê o desenho.</p>
+  </section>
+
+  <section class="origin">
+    <h2>De onde veio o número</h2>
+    <p>
+      Colunas resolvidas na data-base {{ data_label }}. O pipeline casa o nome da coluna em cada trimestre,
+      porque o identificador interno da área do arquivo muda entre 2024 e 2025.
+    </p>
+    <div class="table-wrap">
+      <table class="data compact">
+        <thead>
+          <tr><th>Campo interno</th><th>Relatório</th><th>Coluna no IF.data</th><th class="num">lid</th><th class="num">área</th></tr>
+        </thead>
+        <tbody>
+          {% for campo in campos %}
+          <tr>
+            <td>{{ campo.campo }}</td>
+            <td>{{ campo.relatorio }}</td>
+            <td>{{ campo.nome_coluna }}</td>
+            <td class="num">{{ campo.lid }}</td>
+            <td class="num">{{ campo.area }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note"><a href="/metodologia">Fórmulas completas e o que ficou de fora</a>.</p>
+  </section>
+  {% endif %}
+</article>
+{% endblock %}

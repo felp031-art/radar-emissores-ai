@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Radar de Emissores{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 26V6h2v20H6zm6 0V12h2v14h-2zm6 0V9h2v17h-2zm6 0V15h2v11h-2z' fill='%231b1916'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="wordmark" href="/">Radar de Emissores</a>
+      <nav class="site-nav" aria-label="Seções">
+        <a href="/bancos">Bancos</a>
+        <a href="/metodologia">Metodologia</a>
+      </nav>
+    </div>
+  </header>
+  <div class="disclaimer" role="note">
+    <p>{{ disclaimer }}</p>
+  </div>
+  <main id="conteudo">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <p>
+      Fontes:
+      <a href="{{ fonte_ifdata | default('https://www3.bcb.gov.br/ifdata/') }}">IF.data / Banco Central</a>.
+      {% if latest_label %}IF.data {{ latest_label }}.{% endif %}
+    </p>
+  </footer>
+  <script src="/static/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

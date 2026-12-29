@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Metodologia · Radar de Emissores{% endblock %}
+{% block content %}
+<article class="prose">
+  <p class="kicker">Como o número é feito</p>
+  <h1>Metodologia</h1>
+  <p>
+    Tudo nesta página sai do IF.data, relatório trimestral do Banco Central sobre instituições em operação normal.
+    A defasagem oficial é de 60 dias depois de março, junho e setembro, e de 90 dias depois de dezembro.
+    Em dezembro o BC republica os quatro trimestres anteriores quando a instituição reapresenta documento.
+    O pipeline grava o arquivo como estava no dia em que rodou.
+  </p>
+  <p>
+    {{ n_instituicoes }} instituições no recorte.
+    Datas-base carregadas:
+    {% for base in bases %}{{ label_anomes(base.ano_mes) }}{% if not loop.last %}, {% endif %}{% endfor %}.
+    A mais recente, {{ latest_label }}, considera documentos entregues até {{ latest.entrega_ate or "data não lida" }}
+    (o site do IF.data mostra o campo <code>ge</code> menos dois dias; aqui, <code>ge</code> = {{ latest.ge or "—" }}).
+  </p>
+
+  <h2>Recorte</h2>
+  <p>
+    Tipo 1009: conglomerados prudenciais e instituições independentes. É a visão em que o BC publica Basileia.
+    Dentro dela, entram três classes de consolidado bancário (TCB):
+  </p>
+  <ul>
+    <li><strong>b1</strong> — {{ tcb_label.b1 }}</li>
+    <li><strong>b2</strong> — {{ tcb_label.b2 }}</li>
+    <li><strong>b3S</strong> — {{ tcb_label.b3S }}</li>
+  </ul>
+  <p>
+    Ficam de fora, neste corte, centrais de cooperativa (b3C), bancos de desenvolvimento (b4),
+    não bancários de crédito (n1), mercado de capitais (n2) e instituições de pagamento (n4).
+    O motivo é o escopo do protótipo (depósito de banco ou de cooperativa), não um juízo sobre essas classes.
+  </p>
+  <p>Contagem na última data-base, por TCB e por segmento SR:</p>
+  <div class="split-stats">
+    <ul>
+      {% for row in por_tcb %}
+      <li>{{ tcb_curto.get(row.tcb, row.tcb) }}: {{ row.n }}</li>
+      {% endfor %}
+    </ul>
+    <ul>
+      {% for row in por_sr %}
+      <li>{{ row.sr }}: {{ row.n }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <h2>Unidade</h2>
+  <p>
+    O JSON do IF.data traz valores monetários em reais. A tela oficial divide por 1.000 e escreve “R$ mil”
+    (o cabeçalho do relatório diz isso; o desenho da página divide <code>valor / 1000</code>).
+    Índices de Basileia e de imobilização vêm como razão: 0,15 é 15%. Esta interface mostra percentual.
+  </p>
+
+  <h2>Percentil</h2>
+  <p>
+    Para cada indicador, data-base e segmento SR, o percentil é 100 vezes a quantidade de instituições
+    do recorte com valor menor ou igual, dividido pela quantidade com valor preenchido.
+    A própria instituição entra na conta. Segmento em branco não recebe percentil.
+    O S1 tem poucas instituições, então o percentil ali é grosso. A amostra aparece ao lado do número.
+    Percentil descreve posição na distribuição. Não é nota e não diz se o valor é adequado.
+  </p>
+
+  <h2>Indicadores</h2>
+  {% for ind in indicadores %}
+  <section class="formula">
+    <h3>{{ ind.nome }}</h3>
+    <p>{{ ind.curta }}</p>
+    <dl>
+      <div><dt>Relatório</dt><dd>{{ ind.relatorio }}</dd></div>
+      <div><dt>Campo</dt><dd>{{ ind.campo }}</dd></div>
+    </dl>
+    <p>{{ ind.formula }}</p>
+  </section>
+  {% endfor %}
+
+  <h2>Colunas encontradas na data-base {{ latest_label }}</h2>
+  <div class="table-wrap">
+    <table class="data compact">
+      <thead>
+        <tr><th>Campo</th><th>Relatório</th><th>Nome da coluna</th><th class="num">lid</th><th class="num">área</th></tr>
+      </thead>
+      <tbody>
+        {% for campo in campos %}
+        <tr>
+          <td>{{ campo.campo }}</td>
+          <td>{{ campo.relatorio }}</td>
+          <td>{{ campo.nome_coluna }}</td>
+          <td class="num">{{ campo.lid }}</td>
+          <td class="num">{{ campo.area }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>De onde o arquivo veio</h2>
+  <p>
+    O portal de dados abertos documenta o serviço OData
+    <a href="{{ fonte_odata }}">{{ fonte_odata }}</a>.
+    Nesta execução, <code>ListaDeRelatorio</code> respondeu
+    HTTP {{ odata.checks[0].http if odata.checks else "—" }}.
+    <code>IfDataCadastro</code> respondeu HTTP {{ odata.checks[1].http if odata.checks and odata.checks|length > 1 else "—" }}
+    e <code>IfDataValores</code> respondeu HTTP {{ odata.checks[2].http if odata.checks and odata.checks|length > 2 else "—" }},
+    testados na data-base {{ odata.ano_mes_testado or "—" }}.
+    Enquanto os valores do OData não respondem, o pipeline lê a API que o site
+    <a href="{{ fonte_ifdata }}">IF.data</a> usa:
+    catálogos <code>relatorios2000a2024</code> e <code>relatorios2025a2030</code>,
+    e os JSON em <code>/ifdata/rest/arquivos</code>.
+  </p>
+  <p>
+    Metodologia do BC:
+    <a href="{{ fonte_metodologia }}">Esclarecimentos e Metodologia do IF.data (PDF)</a>.
+    Conjunto no portal:
+    <a href="{{ fonte_dados_abertos }}">IF.data — dados selecionados de instituições financeiras</a>.
+  </p>
+
+  <h2>Limitações que mudam a leitura</h2>
+  <ul>
+    <li>Instituição em liquidação ou fora de “operação normal” não entra no IF.data, pela regra do BC.</li>
+    <li>O número é do conglomerado prudencial, não necessariamente da pessoa jurídica escrita no CDB.</li>
+    <li>Não há LCR nem NSFR neste recorte. A liquidez da ficha é uma proxy de disponibilidades e aplicações interfinanceiras sobre depósitos.</li>
+    <li>Junho e dezembro trazem lucro acumulado no semestre. O trimestre mostrado é a diferença para março ou setembro. Sem a base anterior, o trimestre fica em branco.</li>
+    <li>A primeira data-base da janela não tem variação de depósitos.</li>
+    <li>De 2025 em diante o BC publica outro pacote de arquivos. As colunas são casadas pelo nome. Uma quebra de série continua possível.</li>
+    <li>NI no IF.data vira campo vazio aqui. Não estimamos o que a instituição não entregou.</li>
+  </ul>
+
+</article>
+{% endblock %}
